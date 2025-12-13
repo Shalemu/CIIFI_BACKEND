@@ -7,65 +7,102 @@ use App\Http\Resources\PartnerResource;
 use App\Models\Partner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 
 class PartnerController extends Controller
 {
     /**
-     * Display a listing of partners.
+     * Display a listing of partners (protected).
      */
     public function index()
     {
         $partners = Partner::latest()->get();
-        return PartnerResource::collection($partners);
+        return response()->json([
+            'success' => true,
+            'data' => PartnerResource::collection($partners)
+        ], 200);
     }
 
     /**
-     * Store a newly created partner.
+     * Store a newly created partner (public).
      */
-    public function store(Request $request)
-    {
-        $request->validate([
-            'organization_name' => 'required|string|max:255',
-            'contact_or_email' => 'required|string|max:255',
-            'short_description' => 'nullable|string',
-            'image' => 'nullable|image|max:2048',
-        ]);
+   public function store(Request $request)
+{
+    $validator = Validator::make($request->all(), [
+        'organization_name' => 'required|string|max:255',
+        'contact_or_email' => 'required|string|max:255',
+        'short_description' => 'nullable|string',
+        'image' => 'nullable|image|max:2048',
+    ]);
 
-        $data = $request->only(['organization_name', 'contact_or_email', 'short_description']);
-
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('partners', 'public');
-        }
-
-        $partner = Partner::create($data);
-
-        return new PartnerResource($partner);
+    if ($validator->fails()) {
+        return response()->json([
+            'success' => false,
+            'errors' => $validator->errors()
+        ], 422);
     }
 
+    $data = $validator->validated();
+
+    // Handle image upload
+    if ($request->hasFile('image')) {
+        $path = $request->file('image')->store('partners', 'public'); // stored in storage/app/public/partners
+        $data['image'] = $path;
+    }
+
+    $partner = Partner::create($data);
+
+    // Return full image URL if exists
+    $partnerData = [
+        'id' => $partner->id,
+        'organization_name' => $partner->organization_name,
+        'contact_or_email' => $partner->contact_or_email,
+        'short_description' => $partner->short_description,
+        'image' => $partner->image ? asset('storage/'.$partner->image) : null,
+        'created_at' => $partner->created_at,
+        'updated_at' => $partner->updated_at,
+    ];
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Partner registered successfully',
+        'data' => $partnerData
+    ], 201);
+}
+
     /**
-     * Display the specified partner.
+     * Display the specified partner (protected).
      */
     public function show(Partner $partner)
     {
-        return new PartnerResource($partner);
+        return response()->json([
+            'success' => true,
+            'data' => new PartnerResource($partner)
+        ], 200);
     }
 
     /**
-     * Update the specified partner.
+     * Update the specified partner (protected).
      */
     public function update(Request $request, Partner $partner)
     {
-        $request->validate([
+        $validator = Validator::make($request->all(), [
             'organization_name' => 'required|string|max:255',
             'contact_or_email' => 'required|string|max:255',
             'short_description' => 'nullable|string',
             'image' => 'nullable|image|max:2048',
         ]);
 
-        $data = $request->only(['organization_name', 'contact_or_email', 'short_description']);
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $data = $validator->validated();
 
         if ($request->hasFile('image')) {
-            // delete old image
             if ($partner->image && Storage::disk('public')->exists($partner->image)) {
                 Storage::disk('public')->delete($partner->image);
             }
@@ -74,11 +111,15 @@ class PartnerController extends Controller
 
         $partner->update($data);
 
-        return new PartnerResource($partner);
+        return response()->json([
+            'success' => true,
+            'message' => 'Partner updated successfully',
+            'data' => new PartnerResource($partner)
+        ], 200);
     }
 
     /**
-     * Remove the specified partner.
+     * Remove the specified partner (protected).
      */
     public function destroy(Partner $partner)
     {
@@ -89,7 +130,8 @@ class PartnerController extends Controller
         $partner->delete();
 
         return response()->json([
-            'message' => 'Partner deleted successfully.'
-        ]);
+            'success' => true,
+            'message' => 'Partner deleted successfully'
+        ], 200);
     }
 }

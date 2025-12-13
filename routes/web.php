@@ -10,7 +10,8 @@ use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\DonationController;
 
 Route::get('/', function () {
-    return view('welcome');
+       return redirect()->route('login');
+    // return view('welcome');
 });
 
 Route::get('/dashboard', function () {

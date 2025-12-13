@@ -20,18 +20,18 @@
                 <i class="bi bi-people me-2"></i> Partners
             </a>
         </li>
-        <li class="nav-item">
+        <!-- <li class="nav-item">
             <a href="{{ route('programs.index') }}" 
                class="nav-link {{ request()->routeIs('programs.*') ? 'active fw-bold bg-secondary text-white' : 'text-dark' }}">
                 <i class="bi bi-journal-text me-2"></i> Programs
             </a>
-        </li>
-        <li class="nav-item">
+        </li> -->
+        <!-- <li class="nav-item">
             <a href="{{ route('events.index') }}" 
                class="nav-link {{ request()->routeIs('events.*') ? 'active fw-bold bg-secondary text-white' : 'text-dark' }}">
                 <i class="bi bi-calendar-event me-2"></i> Events
             </a>
-        </li>
+        </li> -->
         <li class="nav-item">
             <a href="{{ route('volunteers.index') }}" 
                class="nav-link {{ request()->routeIs('volunteers.*') ? 'active fw-bold bg-secondary text-white' : 'text-dark' }}">

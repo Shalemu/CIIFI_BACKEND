@@ -32,7 +32,7 @@ class PartnerController extends Controller
 {
     $request->validate([
         'organization_name' => 'required|string|max:255',
-        'contact_or_email' => 'required|string|max:255', // ✅ match form
+        'contact_or_email' => 'required|string|max:255', 
         'short_description' => 'nullable|string',
         'image' => 'nullable|image|max:2048',
     ]);

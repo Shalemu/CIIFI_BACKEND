@@ -6,69 +6,99 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\VolunteerResource;
 use App\Models\Volunteer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class VolunteerController extends Controller
 {
     /**
-     * Display a listing of volunteers.
+     * Display a listing of volunteers (protected).
      */
     public function index()
     {
         $volunteers = Volunteer::latest()->get();
-        return VolunteerResource::collection($volunteers);
+        return response()->json([
+            'success' => true,
+            'data' => VolunteerResource::collection($volunteers)
+        ]);
     }
 
     /**
-     * Store a newly created volunteer.
+     * Store a newly created volunteer (public).
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:volunteers,email',
             'phone_number' => 'nullable|string|max:20',
             'description' => 'nullable|string',
         ]);
 
-        $volunteer = Volunteer::create($request->only(['name', 'email', 'phone_number', 'description']));
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'errors' => $validator->errors()
+            ], 422);
+        }
 
-        return new VolunteerResource($volunteer);
+        $volunteer = Volunteer::create($validator->validated());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Volunteer registered successfully',
+            'data' => new VolunteerResource($volunteer)
+        ], 201);
     }
 
     /**
-     * Display the specified volunteer.
+     * Display the specified volunteer (protected).
      */
     public function show(Volunteer $volunteer)
     {
-        return new VolunteerResource($volunteer);
+        return response()->json([
+            'success' => true,
+            'data' => new VolunteerResource($volunteer)
+        ]);
     }
 
     /**
-     * Update the specified volunteer.
+     * Update the specified volunteer (protected).
      */
     public function update(Request $request, Volunteer $volunteer)
     {
-        $request->validate([
+        $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:volunteers,email,' . $volunteer->id,
             'phone_number' => 'nullable|string|max:20',
             'description' => 'nullable|string',
         ]);
 
-        $volunteer->update($request->only(['name', 'email', 'phone_number', 'description']));
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'errors' => $validator->errors()
+            ], 422);
+        }
 
-        return new VolunteerResource($volunteer);
+        $volunteer->update($validator->validated());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Volunteer updated successfully',
+            'data' => new VolunteerResource($volunteer)
+        ]);
     }
 
     /**
-     * Remove the specified volunteer.
+     * Remove the specified volunteer (protected).
      */
     public function destroy(Volunteer $volunteer)
     {
         $volunteer->delete();
 
         return response()->json([
-            'message' => 'Volunteer deleted successfully.'
+            'success' => true,
+            'message' => 'Volunteer deleted successfully'
         ]);
     }
 }
